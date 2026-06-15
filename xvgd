@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rpg com os amigos - VTT 3D</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    
+    <style>
+        /* ==========================================================================
+           1. ESTILOS GERAIS E RESET
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Georgia', serif;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0d0d0d;
+            color: #f0e6d2;
+        }
+        .hidden {
+            display: none !important;
+        }
+        button {
+            cursor: pointer;
+            background: #4a1212;
+            color: #f0e6d2;
+            border: 2px solid #8c2626;
+            padding: 10px 20px;
+            font-weight: bold;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px black;
+        }
+        button:hover {
+            background: #731d1d;
+            border-color: #d93d3d;
+            box-shadow: 0 0 10px #731d1d;
+        }
+
+        /* ==========================================================================
+           2. TELA DE INTRODUÇÃO (MENU INICIAL)
+           ========================================================================== */
+        #menu-inicial {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.95)), 
+                        url('https://www.transparenttextures.com/patterns/dark-matter.png'), #1a0f0f;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 10px solid #261111;
+        }
+        
+        /* Título com Efeito de Fogo Vivo */
+        #menu-inicial h1 {
+            font-size: 4rem;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 50px;
+            text-align: center;
+            font-weight: 900;
+            
+            /* Criação do gradiente de fogo */
+            background: linear-gradient(
+                0deg,
+                rgba(217,61,61,1) 0%,
+                rgba(242,143,56,1) 30%,
+                rgba(242,203,56,1) 70%,
+                rgba(255,255,255,1) 100%
+            );
+            background-size: 100% 200%;
+            
+            /* Recorta o fundo no formato das letras */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            
+            /* Efeito de iluminação e brasas nas bordas */
+            filter: drop-shadow(0 0 8px rgba(217, 61, 61, 0.8)) 
+                    drop-shadow(0 0 20px rgba(242, 143, 56, 0.4));
+            
+            /* Animação que faz o fogo subir dinamicamente */
+            animation: queimarFogo 2.5s ease-in-out infinite alternate;
+        }
+
+        /* Animação CSS para o movimento das chamas */
+        @keyframes queimarFogo {
+            0% {
+                background-position: 0% 0%;
+            }
+            100% {
+                background-position: 0% 100%;
+            }
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 250px;
+        }
+        .menu-buttons button {
+            font-size: 1.5rem;
+            padding: 15px;
+        }
+
+        /* Modais do Menu */
+        .painel-modal {
+            position: absolute;
+            background: #261111;
+            border: 3px solid #8c2626;
+            padding: 30px;
+            border-radius: 6px;
+            width: 400px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            z-index: 12;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            text-align: center;
+        }
+        .painel-modal h2 {
+            color: #d93d3d;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #4a1212;
+            padding-bottom: 5px;
+        }
+        .painel-modal input {
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #8c2626;
+            color: #fff;
+            border-radius: 4px;
+            width: 100%;
+        }
+
+        /* ==========================================================================
+           3. CRIAÇÃO DE FICHA (ESTILO PERGAMINHO)
+           ========================================================================== */
+        #tela-ficha {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 9;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .pergaminho {
+            background: #f2e3c6;
+            background-image: url('https://www.transparenttextures.com/patterns/parchment.png');
+            color: #2b1d0c;
+            width: 450px;
+            padding: 40px;
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7), inset 0 0 20px #d9c39e;
+            border: 2px solid #8c6f4d;
+            border-top: 15px solid #593e25;
+            border-bottom: 15px solid #593e25;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .pergaminho h2 {
+            text-align: center;
+            font-size: 2rem;
+            border-bottom: 2px solid #8c6f4d;
+            padding-bottom: 10px;
+            color: #593e25;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-group label {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        .form-group input, .form-group select {
+            padding: 8px;
+            border: 1px solid #8c6f4d;
+            background: #fcf6eb;
+            border-radius: 4px;
+            font-size: 1rem;
+            color: #2b1d0c;
+        }
+        .atributos-container {
+            background: rgba(0,0,0,0.05);
+            padding: 15px;
+            border-radius: 4px;
+            border: 1px dashed #8c6f4d;
+        }
+        .atributos-container h3 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            color: #593e25;
+        }
+        .atributo-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .atributo-row input {
+            width: 60px;
+            text-align: center;
+        }
+
+        /* ==========================================================================
+           4. INTERFACE PRINCIPAL DO JOGO (HUD OVERLAY)
+           ========================================================================== */
+        #jogo-hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            pointer-events: none;
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            grid-template-rows: 60px 1fr;
+            padding: 15px;
+            gap: 15px;
+        }
+        .hud-panel {
+            pointer-events: auto;
+            background: rgba(20, 15, 15, 0.85);
+            border: 2px solid #4a1212;
+            border-radius: 6px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        #hud-topo {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(90deg, #261111, #4a1212, #261111);
+            border-color: #8c2626;
+            height: 50px;
+            padding: 0 20px;
+        }
+        #role-display {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 3px #000;
+        }
+
+        #hud-esquerda {
+            grid-column: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .mestre-controls button {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .ficha-resumo p {
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+            border-bottom: 1px solid rgba(240,230,210,0.2);
+            padding-bottom: 4px;
+        }
+
+        #hud-direita {
+            grid-column: 3;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+        }
+        #chat-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(10, 10, 10, 0.9);
+            border: 1px solid #333;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        #chat-messages {
+            flex-grow: 1;
+            padding: 10px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+        .msg-sistema { color: #8c6f4d; font-style: italic; }
+        .msg-rolagem { color: #ffbc42; font-weight: bold; background: rgba(255,188,66,0.1); padding: 4px; border-radius: 2px; }
+        
+        #chat-input-container {
+            display: flex;
+            border-top: 1px solid #333;
+        }
+        #chat-input {
+            flex-grow: 1;
+            background: #1a1a1a;
+            border: none;
+            color: #fff;
+            padding: 10px;
+        }
+        #chat-input:focus { outline: none; background: #262626; }
+        
+        .dice-action-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: rgba(74, 18, 18, 0.3);
+            border: 1px dashed #8c2626;
+            padding: 15px;
+            border-radius: 4px;
+        }
+        #resultado-dado {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ffbc42;
+            text-shadow: 0 0 10px rgba(255,188,66,0.5);
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="trilha-sonora" loop></audio>
+
+    <!-- MENU INICIAL -->
+    <div id="menu-inicial">
+        <h1>Rpg com os amigos</h1>
+        <div class="menu-buttons">
+            <button onclick="mostrarTelaFicha()">Play</button>
+            <button onclick="alternarModal('modal-opcoes')">Options / Trilha</button>
+            <button onclick="alternarModal('modal-creditos')">Créditos</button>
+        </div>
+
+        <!-- Opções de Trilha -->
+        <div id="modal-opcoes" class="painel-modal hidden">
+            <h2>Configurações de Áudio</h2>
+            <p style="font-size: 0.9rem; margin-bottom: 5px;">Insira a URL de um arquivo de música (.mp3):</p>
+            <input type="text" id="url-musica" placeholder="https://exemplo.com/sua-musica.mp3">
+            <button onclick="salvarTrilha()" style="margin-top: 10px;">Salvar Trilha</button>
+            <button onclick="alternarModal('modal-opcoes')" style="background:#222; border-color:#444;">Fechar</button>
+        </div>
+
+        <!-- Créditos -->
+        <div id="modal-creditos" class="painel-modal hidden">
+            <h2>Créditos do Jogo</h2>
+            <p style="font-size: 1.2rem; margin-bottom: 10px; color: #ffbc42;"><strong>Desenvolvido por:</strong></p>
+            <p style="font-size: 1.5rem; font-weight: bold; letter-spacing: 1px; color: #fff; text-shadow: 1px 1px 5px #000;">Nilton Neto</p>
+            <p style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Feito com HTML5, CSS3 e Three.js para o melhor RPG 3D com os amigos!</p>
+            <button onclick="alternarModal('modal-creditos')" style="margin-top: 15px; background:#222; border-color:#444;">Voltar</button>
+        </div>
+    </div>
+
+    <!-- TELA DA FICHA DO PERSONAGEM -->
+    <div id="tela-ficha" class="hidden">
+        <div class="pergaminho">
+            <h2>Ficha do Personagem</h2>
+            
+            <div class="form-group">
+                <label for="nome-player">Nome do Herói/Mestre:</label>
+                <input type="text" id="nome-player" value="Nilton Neto" placeholder="Digite seu nome...">
+            </div>
+
+            <div class="form-group">
+                <label for="funcao-player">Função na Mesa:</label>
+                <select id="funcao-player" onchange="ajustarFluxoFuncao(this.value)">
+                    <option value="Jogador">Jogador</option>
+                    <option value="Mestre">Mestre</option>
+                </select>
+            </div>
+
+            <div id="campos-jogador-apenas">
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="classe-player">Classe:</label>
+                    <select id="classe-player">
+                        <option value="Mago">Mago</option>
+                        <option value="Guerreiro">Guerreiro</option>
+                        <option value="Arqueiro">Arqueiro</option>
+                    </select>
+                </div>
+
+                <div class="atributos-container">
+                    <h3>Atributos</h3>
+                    <div class="atributo-row">
+                        <label>Inteligência:</label>
+                        <input type="number" id="attr-int" value="12" min="1" max="20">
+                    </div>
+                    <div class="atributo-row">
+                        <label>Agilidade:</label>
+                        <input type="number" id="attr-agi" value="10" min="1" max="20">
+                    </div>
+                    <div class="atributo-row">
+                        <label>Força:</label>
+                        <input type="number" id="attr-forc" value="8" min="1" max="20">
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="confirmarFicha()" style="margin-top: 10px; background: #593e25; border-color: #8c6f4d;">Confirmar e Entrar na Mesa</button>
+        </div>
+    </div>
+
+    <!-- HUD PRINCIPAL -->
+    <div id="jogo-hud" class="hidden">
+        <div id="hud-topo" class="hud-panel">
+            <div id="role-display">Carregando...</div>
+            <div style="font-size: 0.9rem; color: #aaa;">Use o Mouse para girar/aproximar a mesa</div>
+        </div>
+
+        <div id="hud-esquerda" class="hud-panel">
+            <div id="painel-mestre" class="mestre-controls hidden">
+                <h3 style="color:#d93d3d; margin-bottom:15px; border-bottom:1px solid #4a1212;">Painel do Mestre</h3>
+                <button onclick="alternarCenario()">Mudar Cenário da Mesa</button>
+                <button onclick="resetarDados()">Resetar Dados</button>
+            </div>
+            
+            <div id="painel-jogador" class="ficha-resumo hidden">
+                <h3 style="color:#ffbc42; margin-bottom:15px; border-bottom:1px solid rgba(255,188,66,0.2);">Sua Ficha</h3>
+                <p><strong>Nome:</strong> <span id="lbl-nome">-</span></p>
+                <p><strong>Classe:</strong> <span id="lbl-classe">-</span></p>
+                <p><strong>Inteligência:</strong> <span id="lbl-int">-</span></p>
+                <p><strong>Agilidade:</strong> <span id="lbl-agi">-</span></p>
+                <p><strong>Força:</strong> <span id="lbl-forc">-</span></p>
+            </div>
+        </div>
+
+        <div></div>
+
+        <div id="hud-direita" class="hud-panel">
+            <h3 style="border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 5px;">Log do Jogo</h3>
+            
+            <div id="chat-container">
+                <div id="chat-messages">
+                    <div class="msg-sistema">Mesa de RPG iniciada. Boas vindas à aventura!</div>
+                </div>
+                <div id="chat-input-container">
+                    <input type="text" id="chat-input" placeholder="Fale com o grupo..." onkeypress="checarEnvioChat(event)">
+                    <button onclick="enviarMensagemTexto()" style="padding:5px 10px; border-radius:0;">Enviar</button>
+                </div>
+            </div>
+
+            <div class="dice-action-box">
+                <button id="btn-roll" onclick="rolarD12()" style="font-size: 1.2rem; width: 100%;">Rolar d12</button>
+                <div id="resultado-dado">--</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+
+    <script>
+        /* --- Dados do Jogador Atual --- */
+        let dadosPlayer = {
+            nome: "",
+            funcao: "Jogador",
+            classe: "",
+            int: 10,
+            agi: 10,
+            forc: 10
+        };
+
+        /* --- Variáveis Globais do Three.js --- */
+        let cena, camera, renderizador, controles;
+        let mesa, gridMesa, dadoD12;
+        let tokens = [];
+        let estaAnimandoDado = false;
+        let tempoAnimacaoDado = 0;
+        let velocidadeRotacaoDado = { x: 0, y: 0 };
+        
+        const cenarios = [
+            { nome: "Floresta", grid: 0x2e5a1c, mesa: 0x5c4033 },
+            { nome: "Masmasmorra", grid: 0x424242, mesa: 0x262626 },
+            { nome: "Subterrâneo de Lava", grid: 0x8c2612, mesa: 0x1a0f0f }
+        ];
+        let cenarioAtualIndex = 0;
+
+        /* ==========================================================================
+           FLUXO DE INTERFACE
+           ========================================================================== */
+        
+        function alternarModal(idModal) {
+            const modal = document.getElementById(idModal);
+            modal.classList.toggle('hidden');
+        }
+
+        function salvarTrilha() {
+            const url = document.getElementById('url-musica').value.trim();
+            const audio = document.getElementById('trilha-sonora');
+            if (url !== "") {
+                audio.src = url;
+                alert("Trilha sonora configurada! Ela começará a jogar ao dar Play.");
+            } else {
+                audio.removeAttribute('src');
+                alert("Nenhuma música definida.");
+            }
+            alternarModal('modal-opcoes');
+        }
+
+        function mostrarTelaFicha() {
+            document.getElementById('menu-inicial').classList.add('hidden');
+            document.getElementById('tela-ficha').classList.remove('hidden');
+            
+            const audio = document.getElementById('trilha-sonora');
+            if(audio && audio.src) { 
+                audio.play().catch(e => console.log("Áudio bloqueado pelo navegador. Recarregue ou tente novamente.")); 
+            }
+        }
+
+        function ajustarFluxoFuncao(funcao) {
+            const secaoAtributos = document.getElementById('campos-jogador-apenas');
+            if (funcao === "Mestre") {
+                secaoAtributos.classList.add('hidden');
+            } else {
+                secaoAtributos.classList.remove('hidden');
+            }
+        }
+
+        function confirmarFicha() {
+            dadosPlayer.nome = document.getElementById('nome-player').value.trim() || "Aventureiro";
+            dadosPlayer.funcao = document.getElementById('funcao-player').value;
+            
+            if (dadosPlayer.funcao === "Jogador") {
+                dadosPlayer.classe = document.getElementById('classe-player').value;
+                dadosPlayer.int = document.getElementById('attr-int').value;
+                dadosPlayer.agi = document.getElementById('attr-agi').value;
+                dadosPlayer.forc = document.getElementById('attr-forc').value;
+                
+                document.getElementById('lbl-nome').innerText = dadosPlayer.nome;
+                document.getElementById('lbl-classe').innerText = dadosPlayer.classe;
+                document.getElementById('lbl-int').innerText = dadosPlayer.int;
+                document.getElementById('lbl-agi').innerText = dadosPlayer.agi;
+                document.getElementById('lbl-forc').innerText = dadosPlayer.forc;
+                
+                document.getElementById('painel-jogador').classList.remove('hidden');
+                document.getElementById('role-display').innerText = `Você é um Jogador (${dadosPlayer.classe})`;
+            } else {
+                document.getElementById('painel-mestre').classList.remove('hidden');
+                document.getElementById('role-display').innerText = "Você é o Mestre da Mesa";
+            }
+
+            document.getElementById('tela-ficha').classList.add('hidden');
+            document.getElementById('jogo-hud').classList.remove('hidden');
+
+            init3D();
+            adicionarMensagemChat("Sistema", `${dadosPlayer.nome} entrou na mesa de jogo.`);
+        }
+
+        /* ==========================================================================
+           SISTEMA DE CHAT
+           ========================================================================== */
+        
+        function enviarMensagemTexto() {
+            const input = document.getElementById('chat-input');
+            const texto = input.value.trim();
+            if(texto === "") return;
+
+            let emissor = dadosPlayer.nome;
+            if(dadosPlayer.funcao === "Jogador") {
+                emissor += ` (${dadosPlayer.classe})`;
+            } else {
+                emissor += ` (Mestre)`;
+            }
+
+            adicionarMensagemChat(emissor, texto);
+            input.value = "";
+        }
+
+        function checarEnvioChat(evento) {
+            if (evento.key === 'Enter') {
+                enviarMensagemTexto();
+            }
+        }
+
+        function adicionarMensagemChat(remetente, texto, classeEstilo = "") {
+            const painelMensagens = document.getElementById('chat-messages');
+            const divMsg = document.createElement('div');
+            
+            if(classeEstilo !== "") {
+                divMsg.classList.add(classeEstilo);
+            }
+
+            divMsg.innerHTML = `<strong>${remetente}:</strong> ${texto}`;
+            painelMensagens.appendChild(divMsg);
+            painelMensagens.scrollTop = painelMensagens.scrollHeight;
+        }
+
+
+        /* ==========================================================================
+           MOTOR 3D (THREE.JS)
+           ========================================================================== */
+        
+        function init3D() {
+            const container = document.getElementById('canvas-container');
+
+            cena = new THREE.Scene();
+            cena.background = new THREE.Color(0x0a0606);
+            cena.fog = new THREE.FogExp2(0x0a0606, 0.05);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 16, 22);
+
+            renderizador = new THREE.WebGLRenderer({ antialias: true });
+            renderizador.setSize(window.innerWidth, window.innerHeight);
+            renderizador.shadowMap.enabled = true;
+            container.appendChild(renderizador.domElement);
+
+            controles = new THREE.OrbitControls(camera, renderizador.domElement);
+            controles.enableDamping = true;
+            controles.dampingFactor = 0.05;
+            controles.maxPolarAngle = Math.PI / 2 - 0.05;
+
+            const luzAmbiente = new THREE.AmbientLight(0xffffff, 0.25);
+            cena.add(luzAmbiente);
+
+            const luzFocalMesa = new THREE.SpotLight(0xfff5e6, 1.8);
+            luzFocalMesa.position.set(0, 22, 0);
+            luzFocalMesa.angle = Math.PI / 3;
+            luzFocalMesa.penumbra = 0.8;
+            luzFocalMesa.castShadow = true;
+            cena.add(luzFocalMesa);
+
+            const luzSuporte = new THREE.PointLight(0x4a1212, 1, 35);
+            luzSuporte.position.set(0, -2, 0);
+            cena.add(luzSuporte);
+
+            criarMesaECenario();
+            criarCadeiras();
+            criarDadoD12();
+            criarTokensAventura();
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        function criarMesaECenario() {
+            const geometriaMesa = new THREE.CylinderGeometry(10, 10, 1, 32);
+            const materialMesa = new THREE.MeshStandardMaterial({ 
+                color: cenarios[cenarioAtualIndex].mesa, 
+                roughness: 0.7,
+                metalness: 0.1
+            });
+            mesa = new THREE.Mesh(geometriaMesa, materialMesa);
+            mesa.position.y = -0.5;
+            mesa.receiveShadow = true;
+            cena.add(mesa);
+
+            const geometriaGrid = new THREE.PlaneGeometry(12, 12);
+            const materialGrid = new THREE.MeshStandardMaterial({ 
+                color: cenarios[cenarioAtualIndex].grid,
+                side: THREE.DoubleSide,
+                roughness: 0.5
+            });
+            gridMesa = new THREE.Mesh(geometriaGrid, materialGrid);
+            gridMesa.rotation.x = -Math.PI / 2;
+            gridMesa.position.y = 0.02;
+            gridMesa.receiveShadow = true;
+            cena.add(gridMesa);
+
+            const gridHelper = new THREE.GridHelper(12, 12, 0x000000, 0x333333);
+            gridHelper.position.y = 0.03;
+            cena.add(gridHelper);
+        }
+
+        function criarCadeiras() {
+            const materialCadeira = new THREE.MeshStandardMaterial({
+                color: 0x3d2314,
+                roughness: 0.8,
+                metalness: 0.1
+            });
+
+            const quantidadeCadeiras = 5; 
+            const raioDistancia = 12.5;
+
+            for (let i = 0; i < quantidadeCadeiras; i++) {
+                let angulo = (i / quantidadeCadeiras) * Math.PI * 2;
+                let posX = Math.cos(angulo) * raioDistancia;
+                let posZ = Math.sin(angulo) * raioDistancia;
+
+                let grupoCadeira = new THREE.Group();
+
+                let geoAssento = new THREE.CylinderGeometry(1.2, 1.2, 0.2, 16);
+                let assento = new THREE.Mesh(geoAssento, materialCadeira);
+                assento.position.y = 1.5;
+                assento.castShadow = true;
+                grupoCadeira.add(assento);
+
+                let geoEncosto = new THREE.CylinderGeometry(1.2, 1.2, 0.1, 16, 1, false, 0, Math.PI);
+                let encosto = new THREE.Mesh(geoEncosto, materialCadeira);
+                encosto.position.set(0, 3.0, -1.1);
+                encosto.rotation.x = Math.PI / 2;
+                encosto.scale.set(1, 0.1, 1.3);
+                encosto.castShadow = true;
+                grupoCadeira.add(encosto);
+
+                let geoHaste = new THREE.BoxGeometry(0.3, 1.5, 0.2);
+                let haste = new THREE.Mesh(geoHaste, materialCadeira);
+                haste.position.set(0, 2.25, -1.1);
+                grupoCadeira.add(haste);
+
+                let geoPe = new THREE.BoxGeometry(0.15, 1.5, 0.15);
+                let offsets = [-0.7, 0.7];
+                offsets.forEach(ox => {
+                    offsets.forEach(oz => {
+                        let pe = new THREE.Mesh(geoPe, materialCadeira);
+                        pe.position.set(ox, 0.75, oz);
+                        pe.castShadow = true;
+                        grupoCadeira.add(pe);
+                    });
+                });
+
+                grupoCadeira.position.set(posX, -0.5, posZ);
+                grupoCadeira.lookAt(0, grupoCadeira.position.y + 1.5, 0);
+
+                cena.add(grupoCadeira);
+            }
+        }
+
+        function criarDadoD12() {
+            const geometriaD12 = new THREE.DodecahedronGeometry(0.8);
+            const materialD12 = new THREE.MeshStandardMaterial({
+                color: 0x8c2626,
+                metalness: 0.7,
+                roughness: 0.2
+            });
+
+            dadoD12 = new THREE.Mesh(geometriaD12, materialD12);
+            dadoD12.position.set(0, 0.8, 4.5);
+            dadoD12.castShadow = true;
+            cena.add(dadoD12);
+
+            const suporteDadoGeo = new THREE.CylinderGeometry(0.9, 1, 0.1, 12);
+            const suporteDadoMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
+            const suporteDado = new THREE.Mesh(suporteDadoGeo, suporteDadoMat);
+            suporteDado.position.set(0, 0.05, 4.5);
+            cena.add(suporteDado);
+        }
+
+        function criarTokensAventura() {
+            const coresTokens = [0x3b5998, 0x228b22, 0xd9aa00, 0x7a1f7a];
+            const posicoesX = [-2, 2, -1.5, 1.5];
+            const posicoesZ = [-2, -1, 2, 1.5];
+
+            for (let i = 0; i < 4; i++) {
+                const geoToken = new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16);
+                const matToken = new THREE.MeshStandardMaterial({ 
+                    color: coresTokens[i], 
+                    roughness: 0.4, 
+                    metalness: 0.3 
+                });
+                const token = new THREE.Mesh(geoToken, matToken);
+                token.position.set(posicoesX[i], 0.6, posicoesZ[i]);
+                token.castShadow = true;
+                cena.add(token);
+                tokens.push(token);
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderizador.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        /* ==========================================================================
+           MECÂNICAS DAS REGRAS
+           ========================================================================== */
+        
+        function rolarD12() {
+            if (estaAnimandoDado) return;
+
+            document.getElementById('btn-roll').disabled = true;
+            document.getElementById('resultado-dado').innerText = "??";
+            
+            velocidadeRotacaoDado.x = Math.random() * 0.4 + 0.3;
+            velocidadeRotacaoDado.y = Math.random() * 0.4 + 0.3;
+            
+            estaAnimandoDado = true;
+            tempoAnimacaoDado = 0;
+        }
+
+        function finalizarRolagemDado() {
+            estaAnimandoDado = false;
+            document.getElementById('btn-roll').disabled = false;
+
+            const resultado = Math.floor(Math.random() * 12) + 1;
+            document.getElementById('resultado-dado').innerText = resultado;
+
+            let identificador = dadosPlayer.nome;
+            if(dadosPlayer.funcao === "Jogador") {
+                identificador += ` (${dadosPlayer.classe})`;
+            } else {
+                identificador += ` (Mestre)`;
+            }
+
+            adicionarMensagemChat("Dado", `${identificador} rolou o d12 e tirou: ${resultado}`, "msg-rolagem");
+            dadoD12.rotation.set(resultado * 0.5, resultado * 0.2, 0);
+        }
+
+        /* ==========================================================================
+           CONTROLES EXCLUSIVOS DO MESTRE
+           ========================================================================== */
+        
+        function alternarCenario() {
+            cenarioAtualIndex = (cenarioAtualIndex + 1) % cenarios.length;
+            const proximoCenario = cenarios[cenarioAtualIndex];
+
+            gridMesa.material.color.setHex(proximoCenario.grid);
+            mesa.material.color.setHex(proximoCenario.mesa);
+
+            adicionarMensagemChat("Mestre", `Mudou o cenário do mapa de batalha para: ${proximoCenario.nome}`);
+        }
+
+        function resetarDados() {
+            document.getElementById('resultado-dado').innerText = "--";
+            dadoD12.rotation.set(0, 0, 0);
+            adicionarMensagemChat("Mestre", "Limpou a mesa e resetou os valores dos dados.");
+        }
+
+
+        /* ==========================================================================
+           LOOP PRINCIPAL DE RENDERIZAÇÃO
+           ========================================================================== */
+        
+        function animate() {
+            requestAnimationFrame(animate);
+
+            if (estaAnimandoDado) {
+                tempoAnimacaoDado += 0.05;
+                
+                dadoD12.rotation.x += velocidadeRotacaoDado.x;
+                dadoD12.rotation.y += velocidadeRotacaoDado.y;
+                
+                dadoD12.position.y = 0.8 + Math.abs(Math.sin(tempoAnimacaoDado * 5)) * 1.2;
+
+                if (tempoAnimacaoDado >= 2.0) {
+                    dadoD12.position.y = 0.8;
+                    finalizarRolagemDado();
+                }
+            } else {
+                dadoD12.rotation.y += 0.003;
+            }
+
+            controles.update();
+            renderizador.render(cena, camera);
+        }
+    </script>
+</body>
+</html>
